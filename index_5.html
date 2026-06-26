@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Caza de Patos Infantil</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #000; overflow: hidden; }
+        canvas { cursor: crosshair; }
+    </style>
+</head>
+<body>
+
+<script>
+    const config = {
+        type: Phaser.AUTO,
+        width: 800,
+        height: 600,
+        backgroundColor: '#87CEEB',
+        scene: { create: create, update: update }
+    };
+
+    const game = new Phaser.Game(config);
+    let score = 0;
+    let scoreText;
+    let patos;
+    let nubes = [];
+
+    function create() {
+        // Sol
+        this.add.circle(700, 100, 50, 0xFFD700);
+        
+        // Crear Nubes "con forma" (grupos de círculos)
+        for (let i = 0; i < 3; i++) {
+            let container = this.add.container(Math.random() * 800, 100 + (i * 100));
+            // Creamos una nube compuesta de 3 círculos
+            let parte1 = this.add.circle(0, 0, 30, 0xFFFFFF);
+            let parte2 = this.add.circle(25, -10, 35, 0xFFFFFF);
+            let parte3 = this.add.circle(50, 0, 30, 0xFFFFFF);
+            container.add([parte1, parte2, parte3]);
+            
+            container.velocidad = 0.1 + Math.random() * 0.2; // Velocidad muy lenta
+            nubes.push(container);
+        }
+
+        // Césped
+        this.add.rectangle(400, 550, 800, 100, 0x228B22);
+        
+        scoreText = this.add.text(16, 16, 'Puntos: 0', { fontSize: '40px', fill: '#000', stroke: '#fff', strokeThickness: 4 });
+        
+        patos = this.add.group();
+        this.time.addEvent({ delay: 2000, callback: spawnPato, callbackScope: this, loop: true });
+    }
+
+    function spawnPato() {
+        let x, y, dirX, dirY;
+        if (Math.random() > 0.5) {
+            x = Phaser.Math.Between(50, 750); y = 600; dirX = Phaser.Math.Between(-20, 20); dirY = -70;
+        } else {
+            x = Math.random() > 0.5 ? -50 : 850; y = Phaser.Math.Between(50, 300); dirX = x === -50 ? 60 : -60; dirY = Phaser.Math.Between(-10, 10);
+        }
+
+        let pato = this.add.text(x, y, '🦆', { fontSize: '50px' }).setInteractive();
+        pato.setOrigin(0.5);
+        pato.movimiento = { vx: dirX, vy: dirY, timer: Math.random() * 10 };
+        
+        patos.add(pato);
+        
+        pato.on('pointerdown', function () {
+            // Efecto de plumas
+            for(let i=0; i<5; i++){
+                let pluma = this.add.text(pato.x, pato.y, '✨', { fontSize: '20px' });
+                this.tweens.add({ targets: pluma, alpha: 0, y: pluma.y - 50, duration: 800, onComplete: () => pluma.destroy() });
+            }
+            score += 10;
+            scoreText.setText('Puntos: ' + score);
+            pato.destroy();
+        }, this);
+    }
+
+    function update() {
+        // Mover nubes (muy lento)
+        nubes.forEach(nube => {
+            nube.x += nube.velocidad;
+            if (nube.x > 900) nube.x = -100;
+        });
+
+        // Mover patos
+        patos.children.iterate(function (pato) {
+            if (pato) {
+                pato.movimiento.timer += 0.05;
+                pato.x += pato.movimiento.vx * 0.016 + Math.sin(pato.movimiento.timer) * 1.5;
+                pato.y += pato.movimiento.vy * 0.016;
+                if (pato.y < -100 || pato.y > 700 || pato.x < -100 || pato.x > 900) pato.destroy();
+            }
+        });
+    }
+</script>
+</body>
+</html>
